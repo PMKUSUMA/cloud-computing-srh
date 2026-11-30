@@ -1,5 +1,5 @@
-# Session 15: Architecture board: shippers 5-7
-**Date:** 2026-12-18, 16:30–19:00
+# Session 12: Redesign lab
+**Date:** 2026-12-11, 16:30–19:00
 
 ## Goals
 - TODO
