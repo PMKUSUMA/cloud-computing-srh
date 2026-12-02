@@ -45,9 +45,11 @@ def receive_event():
     if missing:
         return jsonify(error=f"missing fields: {', '.join(missing)}"), 400
 
-    # TODO (step 3): ocean events belong on Kafka, not here. Return a 400 with
-    # a clear error if event["mode"] isn't "AIR".
-
+    if event["mode"] != "AIR":
+        return jsonify(
+            error=f"this webhook only accepts AIR events, got mode '{event['mode']}'; "
+            "send OCEAN events through Kafka"
+        ), 400
     client = publisher()
     topic_path = client.topic_path(PROJECT_ID, TOPIC)
     key = event["shipment_id"]
