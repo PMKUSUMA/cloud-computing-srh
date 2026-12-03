@@ -1,5 +1,5 @@
-# Session 13: Architecture board: shippers 1-4
-**Date:** 2026-12-14, 16:30–19:00
+# Session 14: Architecture board: shippers 4-6
+**Date:** 2026-12-16, 16:30–19:00
 
 ## Goals
 - TODO

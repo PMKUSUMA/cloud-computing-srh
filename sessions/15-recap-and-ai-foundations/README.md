@@ -7,6 +7,8 @@
 - Know the Google Cloud services for it, such as Vertex AI and BigQuery's AI functions, and what they cost.
 - Build a small assistant that answers questions over your own BigQuery tables.
 
+The session starts with the architecture board for shipper 7 (about 45 minutes); the recap follows.
+
 Attendance counts for this session like any other.
 
 ## Materials

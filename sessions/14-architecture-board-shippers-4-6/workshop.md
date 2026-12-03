@@ -1,4 +1,4 @@
-# Workshop: Architecture board: shippers 1-4
+# Workshop: Architecture board: shippers 4-6
 
 ## Core task
 TODO

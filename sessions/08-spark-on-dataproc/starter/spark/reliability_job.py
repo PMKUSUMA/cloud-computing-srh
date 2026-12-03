@@ -7,6 +7,7 @@ Submitted to your Dataproc cluster by ../run-batch.sh. Two modes:
 """
 
 import argparse
+import os
 
 from pyspark import SparkFiles
 from pyspark.sql import SparkSession
@@ -35,7 +36,9 @@ if args.explore:
 # Ocean only: the replay reads Kafka, which only carries ocean events.
 raw.where("mode = 'OCEAN'").createOrReplaceTempView("events")
 
-with open(SparkFiles.get("reliability.sql")) as f:
+# --files puts the query next to the driver; SparkFiles is the fallback.
+sql_path = "reliability.sql" if os.path.exists("reliability.sql") else SparkFiles.get("reliability.sql")
+with open(sql_path) as f:
     result = spark.sql(f.read())
 
 # Nothing has run yet: Spark has only built a plan. explain() prints it.

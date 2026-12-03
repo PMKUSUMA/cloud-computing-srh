@@ -60,7 +60,7 @@ Read the plan. It creates:
 
 ## 3. Run the pipeline on a file (10 min)
 
-Back in the Beam tab, once `pip` has finished. Open `pipeline.py` and read the docstring at the top: it's the graph from the slides. Then run it on the sample file, an hour of ocean events:
+Back in the Beam tab, once `pip` has finished. Open `pipeline.py` and read the docstring at the top: it's the pipeline from the slides, step by step. Then run it on the sample file, an hour of ocean events:
 
 ```bash
 python pipeline.py --source file
@@ -95,9 +95,9 @@ It prints how many events reached `live_events`, then departures per port per 5-
 ./run-on-dataflow.sh
 ```
 
-The script finds Kafka's internal address, then launches the job with one `e2-standard-2` worker. Launching takes about 4 minutes: it packages your code, uploads it and hands the job to Dataflow, then prints `Submitted` and gives you the prompt back. The job keeps running on Dataflow after that. The first time, it also downloads Kafka's connector, which runs in Java: that's normal.
+The script finds Kafka's internal address, then launches the job with one `e2-standard-2` worker. Launching takes about 4 minutes: it packages your code, uploads it and hands the job to Dataflow, then prints `Submitted` and gives you the prompt back. The job keeps running on Dataflow after that. The first time, it also downloads Kafka's connector, which runs in Java: that's normal. On the way it may print `No module named build`, a warning about a missing `README`, and a warning that the key coder `may not be deterministic`. All three are harmless: wait for `Submitted`.
 
-Open **Dataflow → Jobs → freight-live** in the console. The graph is the same one you read in step 3, box for box. It takes 3 to 5 minutes before the worker starts and the boxes show elements going through.
+Open **Dataflow → Jobs → freight-live** in the console. The job graph there shows the same steps you read in step 3, box for box. It takes 3 to 5 minutes before the worker starts and the boxes show elements going through.
 
 The first time it runs, its consumer group is new, so it starts at the beginning of the Kafka log: everything since Wednesday's workshop goes through first, then it keeps up with new events. That's a replay, and it's what Kafka's log is for. Next time the job starts, the group carries on where it stopped.
 
@@ -158,7 +158,7 @@ gcloud storage ls gs://$PROJECT_ID-raw/events/ | head
 gcloud storage cat $(gcloud storage ls gs://$PROJECT_ID-raw/events/ | head -1) | head -2
 ```
 
-A few files per 5 minutes of arrival, one message per line, exactly as it came in: duplicates and broken lines included. This is your lake. Whatever the pipeline drops or gets wrong, the original messages are still here, and tomorrow's Spark job reads them.
+Many small files per 5 minutes of arrival, often a hundred or more with only a few messages each: Dataflow writes a file for every batch of work it finishes. One message per line, exactly as it came in: duplicates and broken lines included. Lots of small files is a classic lake problem, and tomorrow's Spark job is one way to deal with it. This is your lake. Whatever the pipeline drops or gets wrong, the original messages are still here, and tomorrow's Spark job reads them.
 
 ## Checkpoint
 
@@ -197,7 +197,7 @@ cd ~/cloud-computing-srh/sessions/04-docker-and-kubernetes-on-gke/starter
 terraform apply -var node_count=0
 ```
 
-Draining takes 10 to 15 minutes, because the job finishes its open windows and its 10-minute duplicate check first. Check that nothing is still running before you leave:
+Draining takes 10 to 15 minutes, because the job finishes its open windows and its 10-minute duplicate check first. A job that has run for hours takes longer: up to an hour. If you're short of time, `gcloud dataflow jobs cancel $JOB --region europe-west3` stops it straight away, but events still in flight may not reach your tables or the archive. Check that nothing is still running before you leave:
 
 ```bash
 gcloud dataflow jobs list --region europe-west3 --status=active

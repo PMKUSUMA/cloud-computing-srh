@@ -14,7 +14,7 @@ The platform you build in the workshops, in your own Google Cloud project, for y
 
 - your repo: the README, your code and your Terraform;
 - sections 1 to 4 of your report;
-- the live demo at the board;
+- your presentation at the board;
 - how well it meets your launch customer's targets for freshness, reliability and budget.
 
 ## The redesign (15%)
@@ -27,28 +27,27 @@ In session 11 you get the evolution brief. You design your platform's response t
 - a migration plan: how you get from today's platform to the new one without losing data;
 - section 5 of your report.
 
-You present the redesign at the board with your diagram, not a demo, so you don't have to build any of it. If you do build one changed piece as a proof of concept, hand it in with the rest; it isn't demoed.
+You present the redesign at the board with your diagram, so you don't have to build any of it. If you do build one changed piece as a proof of concept, hand it in with the rest.
 
 ## The board (35%)
 
 | Criterion | Weight | What a strong answer looks like |
 |---|---|---|
-| Your presentation | 5% | Your live demo works, your redesign pitch is clear, and you finish on time. |
+| Your presentation | 5% | Your presentation is clear, covers your platform and your redesign, and finishes on time. |
 | Explains your design | 10% | You say why you made each choice, and what you rejected and why. |
 | Handles what-if questions | 10% | You reason out loud about load, cost and change, instead of guessing. |
 | Defends your redesign | 10% | You link each change to the new requirement, and you know its cost and its risks. |
 
 Each criterion is scored on four levels: missing, partial, solid and excellent.
 
-### Your 10 minutes
+### Your 15 minutes
 
-| Part | Time | What you show |
+| Part | Time | What you cover |
 |---|---|---|
-| Demo of your platform | 3 min | Live, in your own project: events arriving now and flowing through your pipeline into BigQuery; one query or dashboard that answers a question your launch customer cares about, such as carrier reliability or spend; and how fresh the data is against your target. |
-| Redesign pitch | 2 min | Your updated diagram and what changed. No demo. |
-| Questions | about 5 min | The six questions below, then follow-ups. |
+| Presentation | 10 min | Your platform: what you built for your launch customer, why, and how it meets their targets for freshness, reliability and budget. Then your redesign: your updated diagram and what changed. |
+| Questions | 5 min | The six questions below, then follow-ups. |
 
-Wake your cluster and start your producers before the board starts: a GKE node takes about 10 minutes to wake. Have screenshots ready in case the network fails.
+Present in whatever format you like: slides, a document or your diagrams. A live demo is optional. If you include one, wake your cluster and start your producers before the board starts (a GKE node takes about 10 minutes to wake), and have screenshots ready in case the network fails.
 
 ### Who scores
 

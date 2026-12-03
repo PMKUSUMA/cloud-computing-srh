@@ -11,6 +11,17 @@ Today you build the executive side's table, **carrier reliability per day**: of 
 
 Then you compare the two.
 
+**One query, two ways.** The logic lives in one SQL file, `reliability.sql`. Spark runs it over the raw archive; BigQuery runs the same file over the replayed events. So if the two tables differ, it isn't the query: it's the path the data took.
+
+**What to look for as you go.** Your checkpoint compares the two paths on four questions, so note the answers while you work:
+
+| | Lambda: batch job | Kappa: replay |
+| --- | --- | --- |
+| How long to rebuild the table? | | |
+| What does it cost to run? | | |
+| How much code to maintain? | | |
+| Do the tables match? | | |
+
 ## 0. Before the lecture: start today's traffic (10 min)
 
 Do this at the start of class, so traffic builds up while we talk.
@@ -45,6 +56,8 @@ kubectl -n kafka get pods                       # wait for the freight-dual pods
 kubectl apply -f producers.yaml
 ```
 
+For the first few minutes after the node wakes, `ocean-producer` may show `Error` or `CrashLoopBackOff`: it started before Kafka was ready. It recovers on its own once the brokers are up.
+
 And start yesterday's pipeline again, in your Beam environment:
 
 ```bash
@@ -63,9 +76,11 @@ After the lecture, stop the producers, so the Kafka log stops growing:
 kubectl -n kafka scale deployment/ocean-producer deployment/partner-feed --replicas=0
 ```
 
-Wait until the live job has caught up with the last of it. In a second tab, with yesterday's shortcuts:
+Wait until the live job has caught up with the last of it. In a second tab, bring back the `kafka-client` pod (it's a plain pod, so it's gone after every scale to zero) and set up yesterday's shortcuts:
 
 ```bash
+kubectl apply -f ~/cloud-computing-srh/sessions/05-kafka-on-gke/starter/kafka/client.yaml
+kubectl -n kafka wait pod/kafka-client --for=condition=Ready --timeout=120s
 B=freight-kafka-bootstrap:9092
 kk() { kubectl -n kafka exec -i kafka-client -- /opt/kafka/bin/"$1" "${@:2}"; }
 kk kafka-consumer-groups.sh --bootstrap-server $B --describe --group dataflow-live
@@ -77,6 +92,8 @@ When `LAG` is 0 on all three partitions, drain the job:
 JOB=$(gcloud dataflow jobs list --region europe-west3 --status=active --format="value(id)")
 gcloud dataflow jobs drain $JOB --region europe-west3
 ```
+
+The drain takes 10 to 15 minutes. Start step 2's `terraform apply` while you wait: it uses no CPUs. Create the cluster only once the job shows **Drained**.
 
 Now the raw archive holds everything in the Kafka log. Both ways of building the table start from the same events.
 
@@ -107,17 +124,55 @@ gcloud dataproc clusters create freight-spark \
   --service-account dataproc-worker@$PROJECT_ID.iam.gserviceaccount.com
 ```
 
-It takes about 2 minutes. Your node uses 4 vCPUs and this cluster 4, which is your trial's limit: the Dataflow job has to be drained first.
+It takes about 4 minutes. A warning about the bucket's lifecycle rules is expected: the bucket deletes files after 7 days, and your cluster lives for an hour. Your node uses 4 vCPUs and this cluster 4, which is your trial's limit: the Dataflow job has to be drained first.
 
-## 3. Look at the archive with Spark (10 min)
+## 3. Look at the archive with Spark (5 min)
 
-```bash
-./run-batch.sh --explore
+You don't need to run anything for this step. `./run-batch.sh --explore` reads every file in the archive and prints the columns Spark found, how many messages there are, and a count per event type. On a week's archive that takes about 10 minutes, so here is its output from the course sandbox. It's also on the slide. Your counts will differ; your columns won't.
+
+```
+=== The columns Spark found in the archive ===
+root
+ |-- carrier: string (nullable = true)
+ |-- carrier_code: string (nullable = true)
+ |-- delay_hours: long (nullable = true)
+ |-- destination: string (nullable = true)
+ |-- event_id: string (nullable = true)
+ |-- event_time: string (nullable = true)
+ |-- event_type: string (nullable = true)
+ |-- location: string (nullable = true)
+ |-- mode: string (nullable = true)
+ |-- occurred_at: string (nullable = true)
+ |-- origin: string (nullable = true)
+ |-- schema_version: long (nullable = true)
+ |-- shipment_id: string (nullable = true)
+ |-- shipper_id: string (nullable = true)
+ |-- trade_lane: string (nullable = true)
+=== 125566 messages ===
++-----+------------+-----+
+|mode |event_type  |count|
++-----+------------+-----+
+|AIR  |ARRIVED     |167  |
+|AIR  |BOOKED      |284  |
+|AIR  |DELAYED     |3    |
+|AIR  |DELIVERED   |130  |
+|AIR  |DEPARTED    |205  |
+|AIR  |RECEIVED    |239  |
+|OCEAN|ARRIVED     |15778|
+|OCEAN|BOOKED      |15982|
+|OCEAN|CUSTOMS_HOLD|13   |
+|OCEAN|DELAYED     |13669|
+|OCEAN|DEPARTED    |15836|
+|OCEAN|DISCHARGED  |15747|
+|OCEAN|GATE_IN     |15915|
+|OCEAN|GATE_OUT    |15715|
+|OCEAN|LOADED      |15883|
++-----+------------+-----+
 ```
 
-The job reads every file in `gs://<project-id>-raw/events/` and prints the columns Spark found, how many messages there are, and a count per event type. The output appears in Cloud Shell; the full log is under **Dataproc → Jobs** in the console.
-
 Read the columns carefully. You know this data, because you've been sending it for a week. Is everything there what you expected?
+
+To run it on your own archive later: `./run-batch.sh --explore` from the starter folder, with the cluster up.
 
 ## 4. Write the reliability query (15 min)
 
@@ -163,11 +218,11 @@ When the lag is 0, the replay is done. Drain it the same way as in step 1, then 
 
 Run `compare.sql` in the BigQuery console: both tables side by side, carrier by carrier and day by day.
 
-Do they match? Where they don't, find out why. You have the raw archive, the replayed events and the Spark output from step 3 to work with.
+Do they match? Where they don't, find out why. You have the raw archive, the replayed events and the step 3 output to work with.
 
 ## Checkpoint
 
-`docs/lambda-vs-kappa.md` in your fork, one page:
+`docs/lambda-vs-kappa.md` in your fork, one page: the table from the start of this workshop, filled in, and your choice.
 
 - How long each path took to build the table, roughly, and what it cost to run
 - How much code each path needs you to maintain
@@ -200,6 +255,7 @@ terraform apply -var node_count=0
 Keep the tables, the archive and the Kafka disks: tomorrow uses them.
 
 ## If something goes wrong
+- **The drain doesn't finish after 15 minutes:** open the job in the Dataflow console and look at its logs. `KeyError: 'event_time'` means your session 7 `parse_event` doesn't drop bad events yet, so the job retries one message for ever and can't finish. Cancel it with `gcloud dataflow jobs cancel $JOB --region europe-west3`, finish session 7's TODO 1, and run its tests before step 6.
 
 - **Creating the cluster fails with `Permission 'dataproc.nodeGroups.create' denied`:** `terraform apply` only just switched on Dataproc, and its permissions take a few minutes to apply. Delete the failed cluster with `gcloud dataproc clusters delete freight-spark --region europe-west3 --quiet`, wait two minutes, and create it again.
 - **`Insufficient 'CPUS' quota` creating the cluster:** something else is still running. Check `gcloud dataflow jobs list --region europe-west3 --status=active` and drain it.
