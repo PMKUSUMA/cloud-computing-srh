@@ -16,7 +16,7 @@ each window.
 ## Freshness: target vs measured
 - Launch customer's freshness target: 1 hour (docs/architecture/platform.md)
 - Measured `seconds_behind` in `live_events`: 2 seconds, far inside the target
-- Data freshness (Job metrics): about 10 minutes, system latency: about 6 seconds (0.1 min)
+- Data freshness (Job metrics): about 10 minutes (shown as 0.001 w in the console), system latency: about 6 seconds (0.1 min)
 - My `seconds_behind` of 2 s is closer to system latency, because both measure how fast one event gets through the pipeline. Data freshness is the age of the oldest event the watermark still waits for, and the 10-minute duplicate memory holds that back. That is why `live_events` is fresh within seconds while `departures_by_port` windows appear much later.
 - `departures_by_port` is slower by design: its first rows appeared
   about 15 minutes after launch, because the watermark waits for the
@@ -26,7 +26,7 @@ each window.
 For this customer I would not run this pipeline 24/7. The target is
 1 hour, the pipeline delivers 2 seconds, and a streaming Dataflow
 worker bills every hour against a $45/month budget. My ADR already
-simplified the speed path for this reason. I would keep Dataflow only
+chose a Pub/Sub BigQuery subscription instead of Dataflow for this reason. I would keep Dataflow only
 if the target dropped to minutes.
 
 If I did keep it, I would also fix the archive: it wrote about 1,426
