@@ -43,3 +43,7 @@ The workshops switch things off at the end of each session. A launch customer pl
 ## Note on the free tier
 
 The spend table shows usage cost before savings (EUR 59.21). After the free tier, which covered the GKE cluster fee and networking, the real bill for 16 November to 10 December was EUR 19.14, and the trial credits covered that. The production estimate counts the GKE node but not the cluster fee, because the free tier covers one zonal cluster.
+
+## The budget alert fired
+
+On 10 December at 17:43 the budget "Freight platform" (EUR 45 for December, created with Terraform in Session 10) sent me two emails: "50% of budget reached" and "100% of budget expected to be reached" by the end of December. It confirms the estimate above: the workshop platform, left on, costs more than Nordic Home's budget, and the alert tells me before the month ends, not after. Budgets only send emails; they do not stop anything, so I still switch the platform off myself.
