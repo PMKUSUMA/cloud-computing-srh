@@ -35,3 +35,7 @@ Sessions run 16:30–19:00 in seminar room 1.4.
 - `project/` — brief, report template, marking criteria
 - `architecture/` — reference architecture
 - `event-generator/` — the shipment event generator used from session 2
+
+## Monitoring: how I would hear that the platform is stale
+
+My launch customer is Nordic Home (SHP02), with a freshness target of 1 hour. An alert policy in Cloud Monitoring (created with Terraform in `sessions/10-production-readiness-and-project-lab/starter`) emails me when the oldest unread event in the Pub/Sub subscription `air-events-dataflow` is older than **30 minutes**, which is half of the target, so I hear before the customer does. The email says what to check first: whether the Dataflow job is running, then its logs and system lag. A dashboard shows the same metric, and a budget of $45 per month emails me at 50% and 90% of the budget and when the forecast passes 100%.
