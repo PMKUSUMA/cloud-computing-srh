@@ -61,7 +61,7 @@ Against the budget, that is about $333 against $90, so **over by about $243** (3
 
 ## Note on the budget alert
 
-On 10 December at 17:43 the budget "Freight platform" (EUR 45 for December, created with Terraform in Session 10) sent two emails: "50% of budget reached" and "100% of budget expected to be reached". The budget is now $90, so I would raise the Terraform budget amount to 90 and keep the 50%, 90% and 100% forecast thresholds. A budget only sends emails; it never stops anything, so I still switch the workshop resources off myself.
+On 10 December at 17:43 the budget "Freight platform" (EUR 45 for December, created with Terraform in Session 10) sent two emails: "50% of budget reached" and "100% of budget expected to be reached". The budget is now $90: `platform/` sets the Terraform budget to 90 (in the billing account's currency) and keeps the 50%, 90% and 100% forecast thresholds. A budget only sends emails; it never stops anything, so I still switch the workshop resources off myself.
 
 Prices are list prices from the Google Cloud pricing pages (December 2026). Check them in the [pricing calculator](https://cloud.google.com/products/calculator).
 

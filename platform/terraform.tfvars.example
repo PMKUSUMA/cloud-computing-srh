@@ -1,0 +1,5 @@
+project_id      = "your-project-id"
+alert_email     = "you@example.com"
+billing_account = "01A2B3-C4D5E6-F7G8H9"
+# monthly_budget      = 90  # default: Nordic Home's budget
+# alert_after_minutes = 30  # default: half of the 1-hour freshness target

@@ -2,12 +2,17 @@
 
 Who: whoever is on the on-call rota this week. All alerts go to the on-call group, and each alert's text links here.
 
-## Alert: oldest unacked message is older than 30 minutes (freshness)
+## Alert: ocean events waiting more than 30 minutes (freshness)
 Half of Nordic Home's 1-hour target, so you hear before the customer does.
-1. Pub/Sub → the subscription named in the alert: is the BigQuery subscription in an error state? The usual causes are a schema mismatch (a new field) or missing permissions.
-2. If messages go to the dead-letter topic, look at one: a new event shape (like the partner feed with `carrier_code`) needs a fix in the view, not in the data.
-3. BigQuery → `events_raw`: newest `publish_time`. If it's recent, the problem is the view or the dashboard, not the data.
-4. Nothing is lost while you fix it: Pub/Sub keeps messages for 7 days.
+1. Pub/Sub → subscription `ocean-events-to-bigquery`: is it in an error state? The usual causes are a schema mismatch (a new field) or missing permissions.
+2. After 5 failed tries a message goes to `ocean-events-dead-letter`; read one from `ocean-events-dead-letter-debug`. A new event shape (like the partner feed with `carrier_code`) needs a fix in the view, not in the data.
+3. Run `platform/sql/freshness.sql`. If the newest event is recent, the problem is the view or the dashboard, not the data.
+4. Nothing is lost while you fix it: the topic keeps messages for 7 days.
+
+## Alert: no new ocean events for 30 minutes (freshness)
+Nothing is being published, so there's no backlog and the alert above stays green.
+1. Are the producers running? Did a carrier change its feed, its credentials or its topic name?
+2. Run `platform/sql/freshness.sql` to see when the last event arrived, and tell Nordic Home's ops team if it will pass 1 hour.
 
 ## Alert: API error rate or latency
 1. Cloud Run → service → Logs. Is one shipper getting 429 (its quota)? That's working as designed; tell its account manager.
