@@ -25,7 +25,7 @@ each window.
 ## One thing I would change
 For this customer I would not run this pipeline 24/7. The target is
 1 hour, the pipeline delivers 2 seconds, and a streaming Dataflow
-worker bills every hour against a $45/month budget. My ADR already
+worker bills every hour against a $90/month budget (about $125 a month for the worker alone). My ADR already
 chose a Pub/Sub BigQuery subscription instead of Dataflow for this reason. I would keep Dataflow only
 if the target dropped to minutes.
 

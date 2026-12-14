@@ -13,3 +13,7 @@
 
 ## Choice for Launch Customer
 For a launch customer, I would choose **Kappa** (streaming + replay), keeping `reliability.sql` as the single aggregation query. It avoids maintaining a separate batch processing codebase and cluster workflow for the same business logic, reuses the streaming pipeline for historical rebuilds, and enforces consistent event parsing before downstream reporting.
+
+## Update: why my design is Lambda after all
+
+After costing it at list price with no free tier (`docs/cost-estimate.md`), a 24/7 streaming job (Dataflow, about $125 a month) plus Kafka on GKE (about $193 a month) didn't fit Nordic Home's $90 budget. So ADR 001 keeps a simplified Lambda design: Pub/Sub straight into BigQuery for events, and a daily batch for rate files, with the same `reliability.sql` for both.
