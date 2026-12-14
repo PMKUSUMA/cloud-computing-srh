@@ -13,7 +13,7 @@ Launch customer: SHP02 · Nordic Home (freshness 1 hour, 75% on time on every la
 | 5. An API for shippers | Nothing today (only dashboards) | **Add** API Gateway with a quota per shipper, Cloud Run, a 5-minute cache ([ADR 006](../adr/006-shipper-api.md)) | **Later:** dashboards cover today's needs; build it once separation (1) is in place, because the API depends on it |
 | 6. A market benchmark | The reliability tables | **Add** a daily table with no `shipper_id`, shown only for lanes with 5+ shippers and none over 50% ([ADR 007](../adr/007-market-benchmark.md)) | **Later:** most lanes won't have 5 shippers until onboarding is well along |
 | Nordic Home: daily arrival predictions with last month's accuracy | The Session 9 carrier model; the reliability tables | **Add** a BigQuery ML model retrained every morning, with error per lane and a "don't trust" flag ([ADR 008](../adr/008-arrival-predictions.md)) | **Now:** it's what the launch customer asked for, and it costs about $2 a month |
-| Nordic Home: quarterly scorecards that never change | The reliability query (`reliability.sql`) | **Add** frozen snapshot tables built with a `publish_time` cutoff, plus the sent CSV and a checksum ([ADR 009](../adr/009-frozen-scorecards.md)) | **Now:** the first scorecard is due at the end of the quarter |
+| Nordic Home: quarterly scorecards that never change | The on-time query (`platform/sql/on_time_per_lane.sql`: arrived ≤ 24 h after schedule) | **Add** frozen snapshot tables built with a `publish_time` cutoff, plus the sent CSV and a checksum ([ADR 009](../adr/009-frozen-scorecards.md)) | **Now:** the first scorecard is due at the end of the quarter |
 
 ## Where the requirements pull against each other
 

@@ -36,3 +36,9 @@ variable "alert_after_minutes" {
   type        = number
   default     = 30
 }
+
+variable "load_rates" {
+  description = "Create the daily rate-file load. Set false for a short freshness test."
+  type        = bool
+  default     = true
+}

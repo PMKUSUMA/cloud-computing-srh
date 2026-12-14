@@ -18,7 +18,7 @@ We chose **Option 2** with these rules, checked in the daily scheduled query:
 - The benchmark for lane L and carrier C uses the **last 90 days**, and is shown only if at least **5 different shippers** shipped on L with C, **and** no single shipper has more than **50% of the shipments**.
 - Each shipper is compared with the average of the **other** shippers, so it can't subtract itself.
 - Values are rounded to whole percent, and a lane that drops below the rules disappears for at least 30 days. This stops someone working out one shipper's result from the change when a shipper joins or leaves.
-- The benchmark table has no `shipper_id` column at all, only lane, carrier, on-time % and number of shippers (shown as "5+").
+- The benchmark table has no `shipper_id` column at all, only lane, carrier, on-time % (arrived ≤ 24 h after schedule) and number of shippers (shown as "5+").
 
 ## Consequences
 - **Cost:** one daily query over 90 days of events: under $1 a month.

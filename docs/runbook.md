@@ -5,8 +5,8 @@ Who: whoever is on the on-call rota this week. All alerts go to the on-call grou
 ## Alert: ocean events waiting more than 30 minutes (freshness)
 Half of Nordic Home's 1-hour target, so you hear before the customer does.
 1. Pub/Sub → subscription `ocean-events-to-bigquery`: is it in an error state? The usual causes are a schema mismatch (a new field) or missing permissions.
-2. After 5 failed tries a message goes to `ocean-events-dead-letter`; read one from `ocean-events-dead-letter-debug`. A new event shape (like the partner feed with `carrier_code`) needs a fix in the view, not in the data.
-3. Run `platform/sql/freshness.sql`. If the newest event is recent, the problem is the view or the dashboard, not the data.
+2. After 5 failed tries a message goes to `ocean-events-dead-letter`; read one from `ocean-events-dead-letter-debug`. A new event shape (like the partner feed with `carrier_code`) needs a fix in the MERGE query (`platform/sql/ocean_events_clean.sql`), not in the data.
+3. Run `platform/sql/freshness.sql`. If the newest raw event is recent but the newest clean one is over 15 minutes old, the dedup MERGE is failing: BigQuery → Scheduled queries → run history (a failed run also emails the owner). If both are recent, the problem is the dashboard, not the data.
 4. Nothing is lost while you fix it: the topic keeps messages for 7 days.
 
 ## Alert: no new ocean events for 30 minutes (freshness)

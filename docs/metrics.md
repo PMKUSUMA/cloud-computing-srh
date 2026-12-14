@@ -1,6 +1,6 @@
 # Metrics: SHP02 · Nordic Home
 
-On time = arrived no more than 24 hours after planned arrival.
+On time = arrived no more than 24 hours after planned arrival. This is the platform's only definition of on time; the query is [`platform/sql/on_time_per_lane.sql`](../platform/sql/on_time_per_lane.sql).
 Reliability target: **75% on time on every lane**.
 
 | Lane | Trade lane | Shipments | Avg delay (h) | On-time % | Target | Meets target? |

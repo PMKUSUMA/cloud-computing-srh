@@ -2,7 +2,7 @@
 # Needs the raw bucket (session 1) and the freight dataset and rates table (session 2).
 #
 #   Speed path: ocean events -> Pub/Sub topic -> BigQuery subscription -> ocean_events_raw
-#               -> ocean_events_clean (view: dedup + partner-feed fix) -> ops view
+#               -> every 15 min: MERGE into ocean_events_clean (dedup + partner-feed fix) -> ops view
 #   Batch path: rate files in the raw bucket -> daily BigQuery load (no cluster) -> freight.rates
 #   Watching:   two freshness alerts at 30 minutes (half the 1-hour target) and a $90 budget
 #
@@ -115,20 +115,60 @@ resource "google_pubsub_subscription" "ocean_to_bigquery" {
   ]
 }
 
-# The clean view the ops view reads: dedup on event_id and the partner-feed COALESCE.
+# The clean table the ops view reads. A table, not a view: partitioned by day, so a
+# dashboard query for today scans only today (see sql/ocean_events_clean.sql for why).
 resource "google_bigquery_table" "ocean_events_clean" {
   dataset_id          = var.dataset_id
   table_id            = "ocean_events_clean"
   deletion_protection = false
-  description         = "Ocean events, deduplicated on event_id, partner feed fixed (see platform/sql/ocean_events_clean.sql)"
+  description         = "Ocean events, deduplicated on event_id, partner feed fixed. Filled every 15 minutes by a scheduled MERGE."
 
-  view {
-    query          = templatefile("${path.module}/sql/ocean_events_clean.sql", { project_id = var.project_id, dataset_id = var.dataset_id })
-    use_legacy_sql = false
+  time_partitioning {
+    type  = "DAY"
+    field = "publish_time"
   }
 
+  clustering = ["shipper_id", "event_type"]
+
+  schema = jsonencode([
+    { name = "event_id", type = "STRING", mode = "REQUIRED" },
+    { name = "shipment_id", type = "STRING" },
+    { name = "shipper_id", type = "STRING" },
+    { name = "event_type", type = "STRING" },
+    { name = "carrier", type = "STRING" },
+    { name = "event_time", type = "TIMESTAMP" },
+    { name = "origin", type = "STRING" },
+    { name = "destination", type = "STRING" },
+    { name = "trade_lane", type = "STRING" },
+    { name = "location", type = "STRING" },
+    { name = "publish_time", type = "TIMESTAMP" },
+  ])
+
   labels     = local.labels
-  depends_on = [google_bigquery_table.ocean_events_raw]
+  depends_on = [google_project_service.services]
+}
+
+# Every 15 minutes: MERGE the last day of raw events into the clean table, once each.
+# Each run scans about a day of raw data: at least 10 MB billed, so about 96 x 10 MB
+# = 1 GB a day, roughly $0.20 a month at $6.25 per TiB. A failed run emails the owner.
+resource "google_bigquery_data_transfer_config" "clean_every_15_min" {
+  display_name   = "Ocean events: dedup into ocean_events_clean"
+  location       = var.region
+  data_source_id = "scheduled_query"
+  schedule       = "every 15 minutes"
+
+  params = {
+    query = templatefile("${path.module}/sql/ocean_events_clean.sql", { project_id = var.project_id, dataset_id = var.dataset_id })
+  }
+
+  email_preferences {
+    enable_failure_email = true
+  }
+
+  depends_on = [
+    google_bigquery_table.ocean_events_clean,
+    google_bigquery_table.ocean_events_raw,
+  ]
 }
 
 # ------------------------------------------------------------------- IAM
@@ -164,6 +204,8 @@ resource "google_pubsub_subscription_iam_member" "pubsub_forwards_ocean_dead_let
 # Its first run loads every file already in the bucket: if load.sh has already loaded
 # October, empty freight.rates first, or those days are counted twice.
 resource "google_bigquery_data_transfer_config" "daily_rates" {
+  count = var.load_rates ? 1 : 0 # off for a short test, so freight.rates is left alone
+
   display_name           = "Daily rate files into freight.rates"
   location               = var.region
   data_source_id         = "google_cloud_storage"

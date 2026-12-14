@@ -1,7 +1,7 @@
 # Week 3: Lambda, Kappa and a lakehouse for the freight customer
 
 ## Two versions of the same answer
-Both versions compute the same thing: on-time share per carrier per arrival date.
+Both versions compute the same thing: per carrier and arrival date, the share of shipments that reported no delay (the workshop's `on_time_share`). This is not the 24-hour on-time rate used for Nordic Home's target; that one is in [metrics.md](metrics.md).
 
 - **Lambda:** a batch layer plus a speed layer. The batch layer is a Spark job on Dataproc that recomputes everything from the full history and writes `carrier_reliability_batch` (19 rows) to BigQuery. The speed layer is the Beam pipeline on Dataflow, reading from Kafka (Strimzi on GKE), and writes `carrier_reliability_stream` (18 rows). Two code paths have to agree.
 - **Kappa:** one streaming code path. The Kafka log is the source of truth, and a reprocess is a replay of the log through the same Beam pipeline (142,242 replayed events).

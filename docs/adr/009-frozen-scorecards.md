@@ -6,7 +6,7 @@ Proposed
 Date: 2026-12-13
 
 ## Context
-Nordic Home's buyers get on-time performance per carrier per lane every quarter. Once a scorecard is sent it never changes, even if late events arrive afterwards. Any past scorecard must be produced again exactly as it was sent. ADR 003 still applies: if Nordic Home leaves, its scorecards are deleted too.
+Nordic Home's buyers get on-time performance per carrier per lane every quarter. On time means arrived no more than 24 hours after scheduled arrival, the course rule, as in `platform/sql/on_time_per_lane.sql`. Once a scorecard is sent it never changes, even if late events arrive afterwards. Any past scorecard must be produced again exactly as it was sent. ADR 003 still applies: if Nordic Home leaves, its scorecards are deleted too.
 
 ## Options considered
 1. **Recompute from current data when asked:** late events would change old scorecards.

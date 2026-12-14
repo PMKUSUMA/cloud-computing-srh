@@ -1,3 +1,9 @@
+-- NOT the on-time rate. This is the Session 8 workshop measure, kept to show that
+-- Lambda and Kappa give the same answer: the share of arrived shipments that never
+-- reported a DELAYED event (the column keeps its workshop name, on_time_share).
+-- On time on this platform means arrived no more than 24 hours after scheduled
+-- arrival: see platform/sql/on_time_per_lane.sql and docs/metrics.md.
+--
 -- Carrier reliability per day: of the ocean shipments that arrived, how many
 -- reported a delay on the way.
 --

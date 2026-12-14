@@ -9,7 +9,7 @@ All costs are at list price, with no free tier and no credits.
 
 The platform has two sources that behave differently: shipment events arrive all the time, and carrier rate files arrive once a day. So I kept two paths (a simplified Lambda design, [ADR 001](adr/001-processing-pattern.md), diagram in [architecture/platform.md](architecture/platform.md)):
 
-- **Speed path:** ocean events → Pub/Sub topic `ocean-events` → BigQuery subscription → `ocean_events_raw` → clean view (dedup on `event_id`, partner-feed fix) → ops view, plus a late-shipment view that highlights lanes under 75%.
+- **Speed path:** ocean events → Pub/Sub topic `ocean-events` → BigQuery subscription → `ocean_events_raw` → every 15 minutes a MERGE into the clean table (dedup on `event_id`, partner-feed fix) → ops view, plus a late-shipment view that highlights lanes under 75%.
 - **Batch path:** rate files → Cloud Storage → daily BigQuery load (no cluster) → curated BigQuery tables → exec view.
 
 All of it is one Terraform folder, `platform/`, with a dead-letter topic and two freshness alerts.
@@ -28,22 +28,24 @@ In the workshops I also built the full reference platform (Kafka on GKE, Dataflo
 
 ## 3. What I tried, what failed, what I changed
 
-- **Duplicates (Session 6):** 623 messages but only 583 distinct `event_id`s. Pub/Sub gives each duplicate its own message ID, so it can't detect them. **Change:** the clean view keeps the first copy of each `event_id` (`platform/sql/ocean_events_clean.sql`).
+- **Duplicates (Session 6):** 623 messages but only 583 distinct `event_id`s. Pub/Sub gives each duplicate its own message ID, so it can't detect them. **Change:** the clean table keeps the first copy of each `event_id` (`platform/sql/ocean_events_clean.sql`).
 - **Kafka broker failure (Session 5):** deleting a broker kept writes working, because 2 of 3 replicas stayed in sync (`min.insync.replicas=2`), and the broker rejoined by itself. It showed Kafka can survive failures, but also how much there is to operate.
 - **Dataflow (Session 7):** measured 2 seconds behind, against a 1-hour target, while billing every hour. The raw archive had about 1,426 tiny files, which is slow for Spark. **Change:** I would not run Dataflow 24/7 for this customer.
 - **Lambda vs Kappa (Session 8):** both paths matched on every carrier and date, except a batch-only row of 81 arrivals with no carrier.
-- **Lakehouse (Session 9):** those 81 arrivals came from a partner feed using `carrier_code` and `occurred_at`. One `COALESCE` in the silver layer fixed the schema drift and put them under the right carriers. **Change:** the same `COALESCE` is in the clean view.
+- **Lakehouse (Session 9):** those 81 arrivals came from a partner feed using `carrier_code` and `occurred_at`. One `COALESCE` in the silver layer fixed the schema drift and put them under the right carriers. **Change:** the same `COALESCE` is in the clean table's MERGE.
 - **CI (Session 10):** a badly formatted Terraform change failed `terraform fmt -check`; I fixed it before merging. The budget alert fired on 10 December: the workshop platform, left on, would cost far more than the budget.
 
 ## 4. Meeting the targets: freshness, reliability, budget
 
 | Target | Result | Met? |
 |---|---|---|
-| Freshness: 1 hour | The 2 seconds I measured (Session 7) was on the Dataflow path, which my design replaces. My path is a BigQuery subscription, which should write within seconds; I haven't measured it on ocean events yet, and `platform/sql/freshness.sql` does once it's deployed. Two alerts fire at 30 minutes: events waiting, and no events arriving. | Yes, by design |
-| Reliability: 75% on time on every lane | SGSIN → BEANR 100%. NLRTM → USHOU 63.2%, DEHAM → USNYC 63.3%, KRPUS → USLGB 45.7% ([metrics.md](metrics.md)). | No, on 3 of 4 lanes |
+| Freshness: 1 hour | Designed for about 15 minutes at most: the BigQuery subscription writes in seconds, and the dedup MERGE runs every 15 minutes. **Not yet measured on this path** (`platform/sql/freshness.sql`); the 2 seconds from Session 7 was the Dataflow path I replaced. Alerts fire at 30 minutes. | By design; not yet measured |
+| Reliability: 75% on time (arrived ≤ 24 h after schedule) on every lane | SGSIN → BEANR 100%. NLRTM → USHOU 63.2%, DEHAM → USNYC 63.3%, KRPUS → USLGB 45.7% ([metrics.md](metrics.md)). | No, on 3 of 4 lanes |
 | Budget: $90 a month | Workshop platform about $333 a month; recommended design about $15 a month ([cost-estimate.md](cost-estimate.md)). | Yes, with the recommended design |
 
-**Reliability is a carrier problem, not a data problem.** Average delays on the failing lanes are 42 to 55 hours, so a faster pipeline doesn't help. What the platform can do is show it clearly: on KRPUS → USLGB, carrier NWL had 0% on time over 9 shipments, and HRZ, which carries most of the volume, reached 61.9%. The Session 9 model shows the carrier explains delays (accuracy 0.735 with the carrier, against 0.551 for always saying "on time"). Can the lanes reach 75%? NLRTM → USHOU can if all volume goes to HRZ (77.3%), but **KRPUS → USLGB can't with today's carriers**: no carrier with at least 5 shipments there reaches 75%, and dropping NWL leaves about 62% ([metrics.md](metrics.md)). With about 35 shipments a lane, one shipment is about 3 points. So my recommendation is to move volume from NWL to HRZ, look for a new carrier on that lane, and plan store openings at least 4 days after scheduled arrival on the three failing lanes, because 75% of their containers arrived within 96 hours.
+**Reliability is a carrier problem, not a data problem.** Delays on the failing lanes average 42 to 55 hours, so a faster pipeline doesn't help, and the Session 9 model shows the carrier explains delays (accuracy 0.735, against 0.551 for always saying "on time"). NLRTM → USHOU can reach 75% if all volume goes to HRZ (77.3%), but **KRPUS → USLGB can't with today's carriers**: NWL had 0% over 9 shipments, and the best carrier with at least 5 shipments, HRZ, is at 61.9% ([metrics.md](metrics.md)). One shipment is about 3 points on a lane. I recommend moving volume from NWL to HRZ, finding a new carrier for KRPUS → USLGB, and planning store openings at least 4 days after scheduled arrival on the three failing lanes, because 75% of their containers arrived within 96 hours.
+
+**If volume grows 10 times:** about 2 GB of events a month, or 2 million messages. Ingestion doesn't run out: Pub/Sub and the BigQuery subscription have no machines to size, and the extra volume costs well under $1 a month. What grows first is BigQuery query cost, because a query over all history costs 10 times as much. So the clean table is partitioned by day and clustered by shipper, the dedup MERGE reads only the last day, and dashboards filter on date; next I'd pre-compute the ops view every 15 minutes. Rough bill: $20 to $25 a month, against $90.
 
 ## 5. The redesign
 
