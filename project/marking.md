@@ -38,7 +38,14 @@ You present the redesign at the board with your diagram, so you don't have to bu
 | Handles what-if questions | 10% | You reason out loud about load, cost and change, instead of guessing. |
 | Defends your redesign | 10% | You link each change to the new requirement, and you know its cost and its risks. |
 
-Each criterion is scored on four levels: missing, partial, solid and excellent.
+I score each criterion on four levels: missing, partial, solid and excellent. Peers use the same table as a guide (see "Who scores").
+
+| Level | Your presentation | Explains your design | Handles what-if questions | Defends your redesign |
+|---|---|---|---|---|
+| Missing | Hard to follow, or well over time | Can't say what a service does in the platform | Guesses, or says "it scales automatically" | Can't link a change to the requirement |
+| Partial | Covers only the platform or only the redesign, or runs over | Names the services, but can't say why | Names a fix, but not what runs out | Has a diagram, but no cost or migration |
+| Solid | Covers the platform and the redesign clearly, on time | Explains why, and names one alternative | Names the bottleneck and a fix, with a rough cost | Ties each change to the requirement, knows the cost, and has a migration plan that works |
+| Excellent | Ties it to the launch customer's targets with real numbers, such as freshness and cost, and lands in 10 minutes | Weighs trade-offs against the launch customer's targets without being asked | Uses numbers from their own platform, such as lag, the bill or a quota | Knows the riskiest step, and how they'd roll it back |
 
 ### Your 15 minutes
 
@@ -47,11 +54,17 @@ Each criterion is scored on four levels: missing, partial, solid and excellent.
 | Presentation | 10 min | Your platform: what you built for your launch customer, why, and how it meets their targets for freshness, reliability and budget. Then your redesign: your updated diagram and what changed. |
 | Questions | 5 min | The six questions below, then follow-ups. |
 
+The board comes before the hand-in. Present your redesign as a proposal, then use the questions and feedback to finish your report, due Sunday 20 December.
+
 Present in whatever format you like: slides, a document or your diagrams. A live demo is optional. If you include one, wake your cluster and start your producers before the board starts (a GKE node takes about 10 minutes to wake), and have screenshots ready in case the network fails.
 
 ### Who scores
 
-Your board is the other students with your launch customer, plus me. I score all four criteria, and so does each of your peers, on the same four levels. Each peer also writes one line on why. Your board mark is 80% my score and 20% the average of your peers' scores. Peers score on their own, and nobody sees anyone else's scores.
+Your board is me and every other student in the room that day, not only the ones with your launch customer. I score all four criteria on the levels above. Every student present rates you from 1 to 5 on three of them: explains your design, handles what-if questions, and defends your redesign. Use the table as a guide: 1 is missing, 5 is excellent.
+
+Peers rate in Mentimeter, straight after each presentation and before the next one starts: join with the code on screen and move three sliders. It takes under a minute. Votes are anonymous, and nobody sees the results. Rate everyone who presents that day, whatever their launch customer, but don't rate yourself.
+
+Your board mark is 80% my score and 20% your peers' average.
 
 ### The questions
 
