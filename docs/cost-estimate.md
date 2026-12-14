@@ -11,7 +11,7 @@ From **Billing -> Reports**: project cc-kusuma, 16 November to 10 December 2026,
 | Service | Spent so far | What it was |
 |---|---|---|
 | Compute Engine | EUR 13.68 | VMs for the GKE nodes and the Dataproc clusters (Dataproc VMs are billed here) |
-| Kubernetes Engine | EUR 36.18 | The GKE cluster that runs Kafka in the workshops |
+| Kubernetes Engine | EUR 36.18 | The GKE cluster fee ($0.10 an hour), charged even while the cluster was scaled to zero |
 | Dataflow | EUR 3.91 | The streaming pipeline while it was running |
 | Dataproc | EUR 0.00 | No separate line: its VMs are under Compute Engine |
 | BigQuery | EUR 0.02 | The reliability tables and a few queries |
@@ -20,7 +20,7 @@ From **Billing -> Reports**: project cc-kusuma, 16 November to 10 December 2026,
 | App Engine | EUR 0.00 | Not used |
 | Networking | EUR 3.89 | Traffic out of the cluster and the pipeline |
 | Cloud Monitoring | EUR 0.81 | Metrics, dashboard and alert |
-| **Total** | **EUR 59.21** | About 3.5 weeks, with everything switched off after each session |
+| **Total** | **EUR 59.21** | About 3.5 weeks, with everything scaled to zero after each session (the cluster fee still ran) |
 
 With no free tier and no credits, **EUR 59.21 is the real cost**. It is not the EUR 19.14 that was left after free-tier savings.
 
