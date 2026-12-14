@@ -1,7 +1,7 @@
 # ADR 001: Simplified Lambda for Nordic Home (no Kafka, no Dataflow)
 
 ## Status
-Accepted
+Accepted. Rate-file part (Dataproc) replaced by ADR 004
 
 Date: 2026-11-20
 
