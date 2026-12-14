@@ -45,4 +45,18 @@ In the workshops I also built the full reference platform (Kafka on GKE, Dataflo
 
 ## 5. The redesign
 
-To be added with the redesign files (Sessions 11 and 12).
+The evolution brief turns the platform into a product for 25 shippers, at an average of **$45 per shipper per month** ($1,125 for the platform), with 99.5% availability, a bigger team, a shipper API and a market benchmark. Nordic Home adds two requirements: daily arrival predictions with their accuracy, and quarterly carrier scorecards that never change once sent. Diagram: [architecture/v2.md](architecture/v2.md). Impact of each requirement: [redesign/impact.md](redesign/impact.md).
+
+**Main changes**
+- **Managed, multi-zone services only** ([ADR 004](adr/004-serverless-for-availability.md)): Kafka, GKE and Dataflow are removed, so a zone failure doesn't stop anything. A dual-region archive with turbo replication limits a region loss to about 25 minutes of data; recovery in the second region with the same Terraform takes about 2 hours.
+- **One set of tables, separated by `shipper_id`** ([ADR 003](adr/003-multi-tenant-data.md)): row-level security in BigQuery, an archive prefix per shipper so deleting a shipper is a prefix delete plus a `DELETE`, and onboarding by adding one line to `shippers.yaml`.
+- **Dev and prod, every change through a pull request and a pipeline** ([ADR 005](adr/005-environments-and-pipeline.md)), Terraform state in a bucket, and a [runbook](runbook.md) so anyone on call knows what to check.
+- **Shipper API** ([ADR 006](adr/006-shipper-api.md)): API Gateway with authentication and a quota per shipper, Cloud Run, and a 5-minute cache so heavy use by one shipper can't slow the others or run up the BigQuery bill.
+- **Market benchmark** ([ADR 007](adr/007-market-benchmark.md)): daily, only for lanes and carriers with at least 5 shippers and no shipper over 50%, compared against the other shippers only.
+- **Nordic Home** ([ADR 008](adr/008-arrival-predictions.md), [ADR 009](adr/009-frozen-scorecards.md)): BigQuery ML predictions each morning with last month's error per lane, and scorecards frozen as snapshots that can be rebuilt exactly using an event-time cutoff.
+
+**Cost** ([cost-estimate.md, "Cost at 25 shippers"](cost-estimate.md)): about **$131 a month** including a 20% buffer, so about **$5.25 per shipper** against $45. The 26th shipper adds about $3 a month.
+
+**Migration** ([redesign/migration-plan.md](redesign/migration-plan.md)): the old and new paths run side by side, with counts compared every day, before anything is switched off. Dataflow is drained, not cancelled, and Kafka keeps 30 days of retention as a safety net.
+
+**Priorities:** data separation, deletion, environments and removing GKE come first, because mistakes there can't be undone. The benchmark comes last, because most lanes won't have 5 shippers until onboarding is well along. I push back on one point: a full region loss would use about half of a month's 99.5% allowance, so I'd promise the recovery time, not that a region loss stays inside the allowance.
