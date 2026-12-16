@@ -1,40 +1,32 @@
-# Cloud Computing and Data Architectures — SRH Hamburg, Winter 2026
+# Freight platform for SHP02 Nordic Home
 
-Over five weeks you build a freight-analytics data platform on Google Cloud, layer by layer, then redesign it and defend it at an architecture board.
+Kusuma · Cloud Computing and Data Architectures · SRH University Hamburg · winter 2026
 
-Sessions run 16:30–19:00 in seminar room 1.4.
+Nordic Home is an ocean-only furniture chain that plans store openings around container arrivals. In the workshops I built and measured the full reference platform. For Nordic Home I run a much lighter design: Pub/Sub straight into BigQuery, a 15-minute clean-up step, and nothing that bills by the hour. All of it is one Terraform folder, [`platform/`](platform/). For the evolution brief I propose **v2**, the same design for 25 shippers.
 
-## Start here
-1. Read the [course overview](COURSE_OVERVIEW.md)
-2. [Set up Google Cloud](setup/gcp.md)
-3. [Set up Databricks Free Edition](setup/databricks.md)
-4. Fork this repo in session 3: your fork holds your own project, and it's what you hand in.
+| Target | Nordic Home needs | My design ([`platform/`](platform/)) | v2 for 25 shippers |
+|---|---|---|---|
+| Freshness | Data at most **1 hour** old | Events in BigQuery in seconds, clean table refreshed every **15 minutes**, alerts at 30 minutes | Same path, per shipper |
+| Reliability | **75% on time** on every lane | Measured: 3 of 4 lanes miss it because of the carriers, not the data ([metrics.md](docs/metrics.md)) | Daily arrival predictions and frozen quarterly scorecards |
+| Budget | **$90 a month**, list price, no credits | About **$15 a month** (the workshop platform would be about $333) | About **$131 a month for all 25**, $5.25 per shipper against $45 |
+| Staying up | 99.5% (new in the brief) | Managed, multi-zone services only | Survives a zone; a region loss costs at most about 25 minutes of data |
 
-## Schedule
-| # | Date | Session |
-|---|---|---|
-| 01 | 2026-11-16 | [Cloud architecture and GCP fundamentals](sessions/01-cloud-architecture-and-gcp-fundamentals) |
-| 02 | 2026-11-18 | [Storing data in the cloud](sessions/02-storing-data-in-the-cloud) |
-| 03 | 2026-11-20 | [Batch, streams and architecture patterns](sessions/03-batch-streams-and-architecture-patterns) |
-| 04 | 2026-11-23 | [Docker and Kubernetes on GKE](sessions/04-docker-and-kubernetes-on-gke) |
-| 05 | 2026-11-25 | [Kafka on GKE](sessions/05-kafka-on-gke) |
-| 06 | 2026-11-30 | [Pub/Sub and App Engine](sessions/06-pub-sub-and-app-engine) |
-| 07 | 2026-12-02 | [Dataflow](sessions/07-dataflow) |
-| 08 | 2026-12-03 | [Spark on Dataproc](sessions/08-spark-on-dataproc) |
-| 09 | 2026-12-04 | [Databricks](sessions/09-databricks) |
-| 10 | 2026-12-09 | [Production readiness and project lab](sessions/10-production-readiness-and-project-lab) |
-| 11 | 2026-12-10 | [Evolution brief](sessions/11-evolution-brief) |
-| 12 | 2026-12-11 | [Redesign lab](sessions/12-redesign-lab) |
-| 13 | 2026-12-14 | [AI foundations and project lab](sessions/13-ai-foundations-and-project-lab) |
-| 14 | 2026-12-16 | [Architecture board: shippers 1-3](sessions/14-architecture-board-shippers-1-3) |
-| 15 | 2026-12-18 | [Architecture board: shippers 4-7](sessions/15-architecture-board-shippers-4-7) |
+All costs are list prices with no free tier and no credits ([cost-estimate.md](docs/cost-estimate.md)).
 
-## Repo layout
-- `setup/` — account setup guides
-- `sessions/` — one folder per session: slides, workshop, starter code, notes
-- `project/` — brief, report template, marking criteria
-- `architecture/` — reference architecture
-- `event-generator/` — the shipment event generator used from session 2
+## Where to find everything
+
+| What | Where |
+|---|---|
+| Report (sections 1 to 5) | [docs/report.md](docs/report.md) |
+| My design, diagram and details | [docs/architecture/platform.md](docs/architecture/platform.md) |
+| v2 for 25 shippers | [docs/architecture/v2.md](docs/architecture/v2.md) · [picture](docs/architecture/v2.png) |
+| Decisions (ADRs) | [001 Lambda](docs/adr/001-processing-pattern.md) · [002 BigQuery, not Databricks](docs/adr/002-bigquery-not-databricks.md) · [003 25 shippers, one set of tables](docs/adr/003-multi-tenant-data.md) · [004 managed services for 99.5%](docs/adr/004-serverless-for-availability.md) · [005 environments and CI](docs/adr/005-environments-and-pipeline.md) · [006 shipper API](docs/adr/006-shipper-api.md) · [007 market benchmark](docs/adr/007-market-benchmark.md) · [008 arrival predictions](docs/adr/008-arrival-predictions.md) · [009 frozen scorecards](docs/adr/009-frozen-scorecards.md) |
+| Cost now and at 25 shippers | [docs/cost-estimate.md](docs/cost-estimate.md) |
+| Board questions: data separation, 30% over budget | [docs/board-answers.md](docs/board-answers.md) |
+| What changes for v2, and moving there without losing data | [impact.md](docs/redesign/impact.md) · [migration-plan.md](docs/redesign/migration-plan.md) |
+| When an alert fires | [docs/runbook.md](docs/runbook.md) |
+| Prompts I used | [project/prompts](project/prompts/README.md) |
+| The course itself (schedule, sessions, brief) | [COURSE_OVERVIEW.md](COURSE_OVERVIEW.md) · [sessions/](sessions/) · [project/](project/) |
 
 ## Monitoring: how I would hear that the platform is stale
 
@@ -54,7 +46,7 @@ Each email says what to check first, and [docs/runbook.md](docs/runbook.md) has 
 ```mermaid
 flowchart LR
   subgraph speed["Speed layer (near-live, target: under 1 hour)"]
-    events["Ocean shipment events"] --> broker["Pub/Sub<br/>ocean-events"] --> bqlive["BigQuery ocean_events_raw<br/>(Pub/Sub BigQuery subscription)"] --> clean["ocean_events_clean view<br/>(dedup, partner-feed fix)"] --> ops["Ops view"]
+    events["Ocean shipment events"] --> broker["Pub/Sub<br/>ocean-events"] --> bqlive["BigQuery ocean_events_raw<br/>(Pub/Sub BigQuery subscription)"] --> clean["ocean_events_clean table<br/>(MERGE every 15 min: dedup, partner-feed fix)"] --> ops["Ops view"]
     clean --> alert["Late-shipment view<br/>(lanes below 75%)"]
   end
   subgraph batch["Batch layer (daily)"]
@@ -74,7 +66,7 @@ In Cloud Shell, region `europe-west3`. In each folder, copy `terraform.tfvars.ex
 |---|---|---|
 | 1 | `sessions/01-cloud-architecture-and-gcp-fundamentals/starter` | Raw bucket |
 | 2 | `sessions/02-storing-data-in-the-cloud/starter`, then `./load.sh` | BigQuery dataset `freight` and tables, a month of data |
-| 3 | `platform/` | Topic `ocean-events` (7-day retention), BigQuery subscription into `ocean_events_raw` with a dead-letter topic, the clean view `ocean_events_clean`, the daily rate-file load, two freshness alerts and the $90 budget |
+| 3 | `platform/` | Topic `ocean-events` (7-day retention), BigQuery subscription into `ocean_events_raw` with a dead-letter topic, the clean table `ocean_events_clean` (a MERGE every 15 minutes), the daily rate-file load, two freshness alerts and the $90 budget |
 
 Then send ocean events to it, from `event-generator/` (needs `pip install -r requirements-sinks.txt`):
 
