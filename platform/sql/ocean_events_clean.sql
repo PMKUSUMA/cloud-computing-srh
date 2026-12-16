@@ -46,11 +46,11 @@ USING (
     PARTITION BY JSON_VALUE(data, '$.event_id')
     ORDER BY publish_time
   ) = 1
-) AS new
-ON clean.event_id = new.event_id
+) AS src
+ON clean.event_id = src.event_id
   AND clean.publish_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 2 DAY)
 WHEN NOT MATCHED THEN
   INSERT (event_id, shipment_id, shipper_id, event_type, carrier, event_time,
           origin, destination, trade_lane, location, publish_time)
-  VALUES (new.event_id, new.shipment_id, new.shipper_id, new.event_type, new.carrier, new.event_time,
-          new.origin, new.destination, new.trade_lane, new.location, new.publish_time)
+  VALUES (src.event_id, src.shipment_id, src.shipper_id, src.event_type, src.carrier, src.event_time,
+          src.origin, src.destination, src.trade_lane, src.location, src.publish_time)
