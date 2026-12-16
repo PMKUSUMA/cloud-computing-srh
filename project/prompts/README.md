@@ -1,77 +1,33 @@
-# Prompts I used, and what I changed
+# Key AI prompts
 
-The AI tool was Claude, in a Claude project, from 11 to 14 December 2026. These are my key prompts, quoted as I typed them, with what came back and what I kept, changed or rejected. The AI wrote scripts that edit text files only. I ran each one myself in Cloud Shell and pushed the changes. Nothing was deployed to Google Cloud by the AI.
+I used Claude (Anthropic) in a Claude project from 11 to 15 December 2026, while I finished the project after the hands-on workshops. It read my fork and the course repo, answered my questions and wrote scripts that edit text files only. I ran every script myself in Cloud Shell, checked the result and pushed every commit myself. Nothing was deployed to Google Cloud by the AI.
 
-## 1. Budget change (11 December)
+The prompts below are written in clear English and keep the meaning of what I typed. Part 1 shows the prompts I used to build and fix the project, in session order. Part 2 shows questions I asked to make sure I understood my own platform.
 
-> okay previously it was only 45 my professor changed it to 90 today for redesign part it is 1125
+## Part 1: Prompts I used to finish the project (11 to 14 December 2026)
 
-- **Output:** a script (`apply_budget_90.py`) that changed the budget from $45 to $90 in the cost estimate, README, ADRs and report, with costs at full list price and no free tier.
-- **What I changed:** the AI was working from the old $45 budget. I corrected it to the new numbers from class.
+| Session | What I asked | What came back | What I did with it |
+|---|---|---|---|
+| 3, 7, 10 | "My professor raised Nordic Home's budget from $45 to $90 today, and the redesign budget is $1,125. Assume the company has used up every free trial, credit and free tier, so price every service at full list price." | A cost estimate at full list price, which showed the workshop platform was far over budget while my design fits, and a script that changed $45 to $90 in every file that mentioned it | The AI was still working from the old $45 budget, so I gave it the new numbers from class. I ran the script in Cloud Shell and pushed it (`a621967`) |
+| 3, 7, 8, 10 | "Is this correct?", pasting `platform.md`, `cost-estimate.md`, `dataflow.md` and `lambda-vs-kappa.md` one at a time | Three files were right. The note at the end of `lambda-vs-kappa.md` said both designs use `reliability.sql`, but the rate files never go through that query | I fixed that sentence and gave the Kafka line in `platform.md` a cost, like the Dataflow line (`5ae60ab`) |
+| 10 | "Check whether Session 10 is completely done, and tell me what is left." | The checkpoint was complete except the CI status, which only I could see. Three gaps were left: a README section for my platform, an ADR for BigQuery versus Databricks, and report sections 1 to 4 | I checked the Actions tab myself: both of my latest pushes were green. Then I added the three missing pieces (`b1c5d7f`) |
+| 11 | "This is Workshop 11. Guide me through it and tell me whether it costs money, because I must not use free-trial credits." Then: "Is the redesign script correct, and does it cover everything the professor asked for?" | The impact table, the v2 diagram, ADRs 003 to 009, the cost at 25 shippers, the migration plan and the runbook | I skipped the optional "prove one piece" step, because it would start paid services. I pushed the rest (`0ef876a`) |
+| 11 | "Why is the cost so low? Is it for one shipper or for 25? I think it's wrong." | The lower figure is Nordic Home alone. The redesign for all 25 shippers is a separate, larger total, and it is still well under the $1,125 limit | I challenged the number and it held, so nothing changed. I learned to explain the difference between the two cost tables |
+| 11 | "Is there another approach than the one you proposed? Which one meets the requirements best?" | A comparison of keeping Kafka and Dataflow, Dataflow only, one project per shipper, and Databricks | These became the rejected options in ADRs 003 and 004 |
+| Report | "Can the reliability target be met? How is it calculated, and how can the other three lanes reach 75%?" | Not by changing the data or the 24-hour rule. Only Nordic Home's choice of carriers and a planning buffer can change it | I kept the real numbers. The answer also said `reliability.sql` computes the on-time rate, which is wrong: it counts DELAYED events. I later made one definition of on time, in `platform/sql/on_time_per_lane.sql` |
+| Whole project | "Act as a strict but constructive Cloud Computing professor and grade my project out of 100 in six categories. For every point you deduct, say why and give a concrete fix. End with three tough viva questions." | A score per category with a fix for every lost point. The biggest finding: in my recommended design no ocean event ever reached BigQuery, because the only BigQuery subscription read the air topic. My alert also watched an air subscription, and my design had no Terraform of its own | I applied four of the five fixes and left the security fix for later. That added the `platform/` Terraform, the alerts on the ocean path and the reliability per lane. `terraform validate` passed before I pushed (`1eea353`) |
+| Whole project | The same review prompt again, then: "How do I fix these three?" | A higher score. The review found a flaw in the AI's own first fix: the clean view scanned the whole raw table on every query | The view became a table filled by a MERGE every 15 minutes, so queries read only the days they need. I also added the 10-times-volume answer and one definition of on time (`4833e77`) |
 
-## 2. Workshop 11, the redesign (14 December)
+## Part 2: Checking my understanding (13 and 15 December 2026)
 
-> THIS IS WORKSHOP 11 GUIDE ME HOW TO DO IT WILL IT COST MONEY AS I SAID I SHOULDNOT BE USING FREE TRAIL CREDITS
+These are questions I asked to understand my own platform before the board.
 
-> IS SESSIO11_redesign.py correct
-
-> does it satisfy everything the professor asked for
-
-- **Output:** `session11_redesign.py`, which wrote the impact table, the v2 diagram, ADRs 003 to 009, the cost at 25 shippers, the migration plan, the runbook and report section 5.
-- **What I kept or rejected:** it skipped the optional "prove one piece" stretch, because that would start paid services. I kept that decision.
-
-## 3. Checking the cost (14 December)
-
-> WHY IT IS SO LESS IS IT FOR 1 SHIPPER OR 25
-
-> I GUESS IT IS WRONG
-
-- **Output:** $15 a month is Nordic Home alone, and $131 a month is the redesign for all 25 shippers (about $5.25 each).
-- **What I changed:** nothing. I challenged the number, and it was right. I need to explain the difference between the two tables at the board.
-
-## 4. Alternatives (14 December)
-
-> IS THERE ANY OTHER METHOD RATHER THAN THE ORIGINAL ONE U PROPOSEED
-
-> OUT OF ALL WHICH  MEETS THE REQUIREMENTS THE BEST
-
-- **Output:** a comparison of keeping Kafka and Dataflow, Dataflow only, one project per shipper, and Databricks.
-- **What I kept:** these are the rejected options in ADRs 003 and 004.
-
-## 5. The reliability target (14 December)
-
-> CANT THIS BE SOLVED
-
-> HOW IS THIS CALCULATED AND HOW CAN I MAKE ALL THESE WORK POSSINLE I MEAN REST 3 LANES AS WELL
-
-- **Output:** the target can't be met by changing the data or the 24-hour rule, only by Nordic Home's choice of carriers and a planning buffer.
-- **What I changed:** I kept the real numbers. The answer said my `reliability.sql` computes the on-time rate, which was wrong: that query counts DELAYED events. Later I made one definition of on time everywhere (prompt 7).
-
-## 6. Strict review (14 December)
-
-```text
-Act as a strict but constructive Cloud Computing professor and solutions architect grading my project.
-[...]
-Please rate my project out of 100 across these categories:
-1. Architecture & Design Fit (25 pts) [...]
-2. Scalability, Reliability & Fault Tolerance (20 pts) [...]
-3. Security, IAM & Governance (15 pts) [...]
-4. Automation & Reproducibility (15 pts) [...]
-5. Cost Awareness & Observability (15 pts) [...]
-6. Clarity & Engineering Rigor (10 pts) [...]
-Rules for your review:
-- Be candid and point out flaws, edge cases, or over-engineering—do not just flatter the work.
-- For every point deducted, explain *why* and give a concrete fix.
-- End with 3 tough defense/viva questions I should be ready to answer.
-```
-
-- **Output:** 66 out of 100. The review found that ocean events never reached BigQuery in my recommended design, that my alert watched an air subscription, that there was no Terraform for my own design, some security gaps, and that the reliability advice didn't reach 75%.
-- **What I changed** (prompt: `except 4 change all`): I applied fixes 1, 2, 3 and 5. That added the `platform/` Terraform, the alerts on the ocean path, the dedup SQL and the reliability arithmetic. I chose not to apply fix 4 (security) yet.
-
-## 7. Second review (14 December)
-
-I asked the same prompt again. The output was 79 out of 100.
-
-> HOW TO FIX THESE 3
-
-- **What I changed:** the second review found a problem in the AI's own first fix. The dedup view scanned the whole raw table on every query. It's now a table filled by a MERGE every 15 minutes, so queries only read the days they need. I also added a 10-times-volume answer to the report, this file, and one definition of on time (`platform/sql/on_time_per_lane.sql`).
+| Date | My question | What I learned |
+|---|---|---|
+| 13 Dec | Should Nordic Home use Kafka or Pub/Sub? | Pub/Sub. At my volume it costs about $1 a month, while Kafka needs a GKE cluster running all the time (about $193 a month at list price). Google runs Pub/Sub across zones, and there are no brokers to look after |
+| 13 Dec | I used both in the workshops, didn't I? | Yes. Kafka on GKE carried ocean events (session 5), Pub/Sub carried air events (session 6), and Dataflow read both (session 7). My own design uses Pub/Sub only |
+| 13 Dec | Is GKE the same thing as Kafka? | No. GKE is where programs run, a managed Kubernetes cluster. Kafka is a program that ran on it (cluster in session 4, Kafka in session 5). Removing Kafka removes the reason for the cluster |
+| 13 Dec | Why did GKE cost me more than my classmates? | The GKE cluster fee is charged for every hour the cluster exists, even with zero nodes. My EUR 36.18 is about 17 days, because I scaled the cluster to zero instead of deleting it |
+| 13 Dec | Should I change the workshops to Pub/Sub now? | No. The workshops record what I actually did, Kafka included. My design is where I chose Pub/Sub, and the reason is the measured cost |
+| 13 Dec | Does the budget change affect sessions 1, 2, 4, 5, 6, 8 and 9? | No, none of their files mention a budget. Session 8 chose Kappa while ADR 001 chose Lambda, so I added a sentence explaining that the cost changed my mind |
+| 15 Dec | What is the budget for 25 shippers, and why $90 and $1,125? | $90 a month is for one shipper, Nordic Home. In the redesign each shipper may cost half of that, $45, so 25 shippers may cost $1,125 a month. My redesign is well under that limit |
