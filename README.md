@@ -6,7 +6,7 @@ Nordic Home is an ocean-only furniture chain that plans store openings around co
 
 | Target | Nordic Home needs | My design ([`platform/`](platform/)) | v2 for 25 shippers |
 |---|---|---|---|
-| Freshness | Data at most **1 hour** old | Events in BigQuery in seconds, clean table refreshed every **15 minutes**, alerts at 30 minutes | Same path, per shipper |
+| Freshness | Data at most **1 hour** old | Measured: events in BigQuery in **111 s** (p95), clean table refreshed every **15 minutes**, so at most about 17 minutes old; alerts at 30 minutes | Same path, per shipper |
 | Reliability | **75% on time** on every lane | Measured: 3 of 4 lanes miss it because of the carriers, not the data ([metrics.md](docs/metrics.md)) | Daily arrival predictions and frozen quarterly scorecards |
 | Budget | **$90 a month**, list price, no credits | About **$15 a month** (the workshop platform would be about $333) | About **$131 a month for all 25**, $5.25 per shipper against $45 |
 | Staying up | 99.5% (new in the brief) | Managed, multi-zone services only | Survives a zone; a region loss costs at most about 25 minutes of data |
