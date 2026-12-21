@@ -6,7 +6,7 @@ Nordic Home is an ocean-only furniture chain that plans store openings around co
 
 | Target | Nordic Home needs | My design ([`platform/`](platform/)) | v2 for 25 shippers |
 |---|---|---|---|
-| Freshness | Data at most **1 hour** old | Measured: events in BigQuery in **111 s** (p95), clean table refreshed every **15 minutes**, so at most about 17 minutes old; alerts at 30 minutes | Same path, per shipper |
+| Freshness | Data at most **1 hour** old | Measured: events in BigQuery in **111 s** (p95). By design the clean table is refreshed every **15 minutes**, so at most about 17 minutes old, once the schedule deploys (see below); alerts at 30 minutes | Same path, per shipper |
 | Reliability | **75% on time** on every lane | Measured: 3 of 4 lanes miss it because of the carriers, not the data ([metrics.md](docs/metrics.md)) | Daily arrival predictions and frozen quarterly scorecards |
 | Budget | **$90 a month**, list price, no credits | About **$15 a month** (the workshop platform would be about $333) | About **$131 a month for all 25**, $5.25 per shipper against $45 |
 | Staying up | 99.5% (new in the brief) | Managed, multi-zone services only | Survives a zone; a region loss costs at most about 25 minutes of data |
@@ -67,7 +67,7 @@ In Cloud Shell, region `europe-west3`. In each folder, copy `terraform.tfvars.ex
 |---|---|---|
 | 1 | `sessions/01-cloud-architecture-and-gcp-fundamentals/starter` | Raw bucket |
 | 2 | `sessions/02-storing-data-in-the-cloud/starter`, then `./load.sh` | BigQuery dataset `freight` and tables, a month of data |
-| 3 | `platform/` | Topic `ocean-events` (7-day retention), BigQuery subscription into `ocean_events_raw` with a dead-letter topic, the clean table `ocean_events_clean` (a MERGE every 15 minutes), the daily rate-file load, two freshness alerts and the $90 budget |
+| 3 | `platform/` | Topic `ocean-events` (7-day retention), BigQuery subscription into `ocean_events_raw` with a dead-letter topic, the clean table `ocean_events_clean` (a MERGE every 15 minutes, see the known issue below), the daily rate-file load, two freshness alerts and the $90 budget |
 
 Then send ocean events to it, from `event-generator/` (needs `pip install -r requirements-sinks.txt`):
 
@@ -76,6 +76,8 @@ python3 -m generator stream --mode ocean --sink pubsub --pubsub-topic "projects/
 ```
 
 and check freshness with `bq query --use_legacy_sql=false < platform/sql/freshness.sql`.
+
+**Known issue:** in my test on 16 December, Terraform could not create the 15-minute MERGE schedule, because the BigQuery Data Transfer Service needs a service account to run it. Until `service_account_name` is added to the transfer config, run `platform/sql/ocean_events_clean.sql` by hand in BigQuery (report, section 3).
 
 **Workshop only, not part of my design** (kept as the record of what I built and measured):
 
