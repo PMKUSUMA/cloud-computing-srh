@@ -17,7 +17,7 @@ All costs are list prices with no free tier and no credits ([cost-estimate.md](d
 
 | What | Where |
 |---|---|
-| Report (sections 1 to 5) | [docs/report.md](docs/report.md) |
+| Report (sections 1 to 5) | [docs/report.md](docs/report.md) · [Word version to download](docs/report.docx) |
 | My design, diagram and details | [docs/architecture/platform.md](docs/architecture/platform.md) |
 | v2 for 25 shippers | [docs/architecture/v2.md](docs/architecture/v2.md) · [picture](docs/architecture/v2.png) |
 | Decisions (ADRs) | [001 Lambda](docs/adr/001-processing-pattern.md) · [002 BigQuery, not Databricks](docs/adr/002-bigquery-not-databricks.md) · [003 25 shippers, one set of tables](docs/adr/003-multi-tenant-data.md) · [004 managed services for 99.5%](docs/adr/004-serverless-for-availability.md) · [005 environments and CI](docs/adr/005-environments-and-pipeline.md) · [006 shipper API](docs/adr/006-shipper-api.md) · [007 market benchmark](docs/adr/007-market-benchmark.md) · [008 arrival predictions](docs/adr/008-arrival-predictions.md) · [009 frozen scorecards](docs/adr/009-frozen-scorecards.md) |
@@ -26,6 +26,7 @@ All costs are list prices with no free tier and no credits ([cost-estimate.md](d
 | What changes for v2, and moving there without losing data | [impact.md](docs/redesign/impact.md) · [migration-plan.md](docs/redesign/migration-plan.md) |
 | When an alert fires | [docs/runbook.md](docs/runbook.md) |
 | Prompts I used | [project/prompts](project/prompts/README.md) |
+| Board presentation and evidence screenshots | [slides](project/presentation/nordic-home-board_Kusuma.pptx) · [screenshots](project/presentation/nordic-home-evidence-screenshots.docx) |
 | The course itself (schedule, sessions, brief) | [COURSE_OVERVIEW.md](COURSE_OVERVIEW.md) · [sessions/](sessions/) · [project/](project/) |
 
 ## Monitoring: how I would hear that the platform is stale
